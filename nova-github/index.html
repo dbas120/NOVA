@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#4ade80">
+<link rel="manifest" href="manifest.json">
+<title>NOVA — Free AI (Gemini + Grok)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Cabinet+Grotesk:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#07080d; --surface:#0e0f16; --surface2:#14151e; --surface3:#1a1b26;
+  --border:#22233a; --border2:#2e2f4a; --text:#dde0f0; --text2:#8085a8; --text3:#454665;
+  --gemini:#4ade80; --gemini-bg:rgba(74,222,128,0.08); --gemini-border:rgba(74,222,128,0.22);
+  --grok:#1d9bf0;   --grok-bg:rgba(29,155,240,0.08);   --grok-border:rgba(29,155,240,0.22);
+  --combined:#a855f7; --combined-bg:rgba(168,85,247,0.08); --combined-border:rgba(168,85,247,0.22);
+  --cmd:#ec4899; --cmd-bg:rgba(236,72,153,0.08); --cmd-border:rgba(236,72,153,0.25);
+  --url:#06b6d4; --url-bg:rgba(6,182,212,0.08); --url-border:rgba(6,182,212,0.22);
+  --summary-bg:rgba(168,85,247,0.06); --summary-border:rgba(168,85,247,0.2);
+  --fs:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;font-family:'Cabinet Grotesk',sans-serif;background:var(--bg);color:var(--text);overflow:hidden;font-size:var(--fs);}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,0.015) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.015) 1px,transparent 1px);background-size:32px 32px;pointer-events:none;z-index:0;}
+#app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh;}
+
+/* HEADER */
+header{display:flex;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);background:rgba(7,8,13,0.95);backdrop-filter:blur(12px);flex-shrink:0;gap:10px;}
+.cmd-btn{width:36px;height:36px;border-radius:10px;background:var(--cmd-bg);border:1px solid var(--cmd-border);color:var(--cmd);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.18s;flex-shrink:0;}
+.cmd-btn:hover{background:rgba(236,72,153,0.15);box-shadow:0 0 14px rgba(236,72,153,0.2);}
+.logo-mark{font-size:19px;font-weight:900;letter-spacing:-0.03em;color:var(--text);flex-shrink:0;}
+.logo-mark span{color:var(--gemini);}
+.free-badge{background:var(--gemini-bg);border:1px solid var(--gemini-border);border-radius:20px;padding:2px 8px;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--gemini);letter-spacing:0.1em;text-transform:uppercase;flex-shrink:0;}
+.mode-tabs{display:flex;gap:3px;flex:1;justify-content:center;flex-wrap:wrap;}
+.mode-tab{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:5px 11px;font-size:11px;font-weight:700;color:var(--text3);cursor:pointer;transition:all 0.15s;white-space:nowrap;}
+.mode-tab:hover{color:var(--text2);}
+.mode-tab.a-compare{background:rgba(74,222,128,0.08);border-color:var(--gemini-border);color:var(--gemini);}
+.mode-tab.a-combined{background:rgba(168,85,247,0.1);border-color:var(--combined-border);color:var(--combined);}
+.mode-tab.a-url{background:var(--url-bg);border-color:var(--url-border);color:var(--url);}
+.mode-tab.a-files{background:rgba(249,115,22,0.08);border-color:rgba(249,115,22,0.25);color:#f97316;}
+.header-right{display:flex;gap:5px;flex-shrink:0;}
+.hdr-btn{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:5px 11px;color:var(--text3);font-family:'IBM Plex Mono',monospace;font-size:10px;cursor:pointer;transition:all 0.15s;}
+.hdr-btn:hover{color:var(--text);border-color:var(--border2);}
+
+/* PWA BANNER */
+#install-banner{background:var(--gemini-bg);border-bottom:1px solid var(--gemini-border);padding:7px 16px;display:none;align-items:center;gap:10px;flex-shrink:0;}
+#install-banner.show{display:flex;}
+.install-text{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--gemini);flex:1;}
+.install-btn{background:var(--gemini);border:none;border-radius:7px;padding:4px 14px;color:#07080d;font-family:'Cabinet Grotesk',sans-serif;font-size:12px;font-weight:900;cursor:pointer;}
+.install-x{background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;}
+
+/* CMD OVERLAY */
+#cmd-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(8px);z-index:200;display:none;align-items:flex-start;justify-content:center;padding-top:80px;}
+#cmd-overlay.open{display:flex;}
+.cmd-modal{background:var(--surface);border:1px solid var(--cmd-border);border-radius:16px;width:100%;max-width:560px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,0.6);}
+.cmd-head{padding:15px 18px 0;display:flex;align-items:center;gap:9px;}
+.cmd-title{font-size:14px;font-weight:800;color:var(--cmd);}
+.cmd-hint{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-left:auto;}
+.cmd-x{background:none;border:none;color:var(--text3);cursor:pointer;font-size:17px;padding:0 4px;}
+#cmd-input{width:100%;background:none;border:none;outline:none;padding:15px 18px;color:var(--text);font-family:'Cabinet Grotesk',sans-serif;font-size:17px;font-weight:500;border-bottom:1px solid var(--border);}
+#cmd-input::placeholder{color:var(--text3);}
+.cmd-chips{padding:10px 18px 14px;display:flex;flex-wrap:wrap;gap:5px;}
+.cmd-chip{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:3px 9px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);cursor:pointer;transition:all 0.12s;}
+.cmd-chip:hover{color:var(--cmd);border-color:var(--cmd-border);}
+.cmd-res{padding:10px 18px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--gemini);display:none;border-top:1px solid var(--border);line-height:1.6;}
+.cmd-res.show{display:block;} .cmd-res.err{color:#f87171;}
+
+/* SETUP */
+#setup-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:14px;overflow-y:auto;}
+.setup-title{font-size:24px;font-weight:900;text-align:center;}
+.setup-sub{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);text-align:center;line-height:1.8;max-width:480px;}
+.free-note{background:var(--gemini-bg);border:1px solid var(--gemini-border);border-radius:10px;padding:12px 18px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--gemini);line-height:1.7;max-width:560px;text-align:center;}
+.keys-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;width:100%;max-width:680px;}
+.key-card{background:var(--surface);border-radius:12px;padding:18px;border:1px solid var(--border);}
+.key-card.gemini{border-top:2px solid var(--gemini);}
+.key-card.grok{border-top:2px solid var(--grok);}
+.key-card-hdr{display:flex;align-items:center;gap:9px;margin-bottom:12px;}
+.ai-badge{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;flex-shrink:0;}
+.ai-badge.gemini{background:var(--gemini-bg);color:var(--gemini);border:1px solid var(--gemini-border);}
+.ai-badge.grok{background:var(--grok-bg);color:var(--grok);border:1px solid var(--grok-border);}
+.ai-name{font-size:14px;font-weight:800;}
+.ai-name.gemini{color:var(--gemini);} .ai-name.grok{color:var(--grok);}
+.ai-modeltag{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);}
+.key-row{display:flex;gap:5px;margin-bottom:7px;}
+.key-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:8px 11px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:11px;outline:none;transition:border-color 0.2s;min-width:0;}
+.key-input::placeholder{color:var(--text3);}
+.key-input.gemini:focus{border-color:var(--gemini);} .key-input.grok:focus{border-color:var(--grok);}
+.eye-btn{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:7px 9px;color:var(--text3);cursor:pointer;font-size:10px;font-family:'IBM Plex Mono',monospace;flex-shrink:0;}
+.eye-btn:hover{color:var(--text2);}
+.key-help{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);display:flex;justify-content:space-between;}
+.setup-link{color:var(--text2);text-decoration:none;} .setup-link:hover{text-decoration:underline;}
+.connect-btn{width:100%;max-width:340px;background:linear-gradient(90deg,var(--gemini),var(--grok));border:none;border-radius:10px;padding:12px;color:#07080d;font-family:'Cabinet Grotesk',sans-serif;font-size:14px;font-weight:900;cursor:pointer;transition:all 0.2s;margin-top:4px;}
+.connect-btn:hover{transform:translateY(-1px);opacity:0.9;}
+.setup-error{background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);border-radius:8px;padding:9px 14px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#f87171;display:none;max-width:460px;text-align:center;}
+
+/* SCREENS */
+.screen{flex:1;display:none;flex-direction:column;min-height:0;}
+.screen.active{display:flex;}
+
+/* COMPARE */
+.cols-hdr{display:grid;gap:1px;border-bottom:1px solid var(--border);background:var(--border);flex-shrink:0;}
+.col-lbl{padding:8px 15px;display:flex;align-items:center;gap:7px;background:var(--surface);}
+.col-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.col-dot.gemini{background:var(--gemini);box-shadow:0 0 7px var(--gemini);}
+.col-dot.grok{background:var(--grok);box-shadow:0 0 7px var(--grok);}
+.col-lbl-text{font-size:11px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;}
+.col-lbl-text.gemini{color:var(--gemini);} .col-lbl-text.grok{color:var(--grok);}
+.col-modeltag{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-left:auto;}
+#compare-cols{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);min-height:0;overflow:hidden;}
+.col-msgs{background:var(--bg);overflow-y:auto;padding:15px 14px;display:flex;flex-direction:column;gap:13px;scrollbar-width:thin;scrollbar-color:var(--border2) transparent;}
+.col-msgs::-webkit-scrollbar{width:3px;} .col-msgs::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+.col-welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:7px;text-align:center;padding:24px 12px;min-height:160px;}
+.col-welcome-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;margin-bottom:3px;}
+.col-welcome-); files.forEach(f=>{ const item=document.createElement('div'); item.className='file-item'; const sz=f.size>1048576?(f.size/1048576).toFixed(1)+' MB':f.size>1024?(f.size/1024).toFixed(0)+' KB':f.size+' B'; item.innerHTML='<div class="file-icon">'+fileIcon(f.name,false)+'</div><div class="file-name">'+esc(f.name)+'</div><div class="file-meta">'+sz+'</div>'; item.onclick=()=>previewFile(f); l.appendChild(item); }); document.getElementById('files-status').textContent=files.length+' file(s) loaded.'; }
+async function openFolder(){ if(window.showDirectoryPicker){ try{ const dir=await window.showDirectoryPicker(); const l=document.getElementById('files-list'); l.innerHTML=''; filesList=[]; const h=document.createElement('div'); h.style.cssText='font-family:IBM Plex Mono,monospace;font-size:10px;color:var(--text3);letter-spacing:0.1em;text-transform:uppercase;padding:7px 10px 3px;'; h.textContent=dir.name; l.appendChild(h); for await(const [name,handle] of dir.entries()){ const isDir=handle.kind==='directory'; filesList.push({name,handle,kind:handle.kind}); const item=document.createElement('div'); item.className='file-item'; item.innerHTML='<div class="file-icon">'+(isDir?'&#128193;':fileIcon(name,false))+'</div><div class="file-name">'+esc(name)+'</div><div class="file-meta">'+(isDir?'folder':'file')+'</div>'; if(!isDir) item.onclick=async()=>{ const file=await handle.getFile(); previewFile(file); }; l.appendChild(item); } document.getElementById('files-path').textContent='&#128193; '+dir.name; document.getElementById('files-status').textContent=filesList.length+' items in '+dir.name; }catch(e){ if(e.name!=='AbortError') alert('Error: '+e.message); } } else { const inp=document.createElement('input'); inp.type='file'; inp.multiple=true; inp.webkitdirectory=true; inp.onchange=()=>showDropped(Array.from(inp.files)); inp.click(); } }
+async function previewFile(file){ const p=document.getElementById('files-preview'); p.classList.remove('hidden'); document.getElementById('fp-name').textContent=file.name; const body=document.getElementById('fp-body'); body.textContent='Loading...'; const ext=(file.name.split('.').pop()||'').toLowerCase(); if(['jpg','jpeg','png','gif','webp'].includes(ext)){ const url=URL.createObjectURL(file); body.innerHTML='<img src="'+url+'" style="max-width:100%;border-radius:5px;"/>'; } else if(['txt','md','json','csv','html','css','js','py','sh','log'].includes(ext)){ const t=await file.text(); body.textContent=t.substring(0,4000)+(t.length>4000?'\n[truncated]':''); } else { body.textContent=file.name+'\nSize: '+(file.size/1024).toFixed(1)+' KB'; } }
+function closePreview(){ document.getElementById('files-preview').classList.add('hidden'); }
+function filesSearch(q){ const items=document.getElementById('files-list').querySelectorAll('.file-item'); items.forEach(item=>{ item.style.display=item.querySelector('.file-name').textContent.toLowerCase().includes(q.toLowerCase())?'flex':'none'; }); }
+async function filesAsk(){ const q=document.getElementById('files-ai-q').value.trim(); if(!q) return; const ai=keys.gemini?'gemini':'grok'; if(!keys[ai]){ alert('No AI connected.'); return; } document.getElementById('files-ai-q').value=''; const ctx=filesList.length>0?'Files loaded: '+filesList.slice(0,60).map(f=>f.name||'').filter(Boolean).join(', '):'No files loaded.'; document.getElementById('files-status').textContent='AI thinking...'; const r=await callAI(ai,[{role:'user',content:'File assistant for Linux. '+ctx+'\n\nUser: '+q}],400,'You are a helpful file assistant. Be concise.'); document.getElementById('files-status').textContent=r||'No answer.'; if(r) speak(r,ai); }
+
+// ── VOICE ─────────────────────────────────────────────────────
+function makeRecog(onResult){ const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return null; const r=new SR(); r.continuous=false; r.interimResults=false; r.lang='en-US'; r.onresult=e=>onResult(e.results[0][0].transcript); r.onerror=()=>{}; return r; }
+function toggleMic(mode){ if(listening[mode]){ try{recog[mode]&&recog[mode].stop();}catch(e){} listening[mode]=false; const b=document.getElementById(mode==='compare'?'mic-btn':'mic-btn2'); if(b) b.classList.remove('mic-on'); setVS(mode,'Enter to send'); } else { if(!recog[mode]) recog[mode]=makeRecog(t=>{ const ta=document.getElementById(mode+'-input'); if(ta) ta.value=t; listening[mode]=false; const b=document.getElementById(mode==='compare'?'mic-btn':'mic-btn2'); if(b) b.classList.remove('mic-on'); setVS(mode,'Enter to send'); setTimeout(()=>mode==='compare'?sendCompare():sendCombined(),300); }); if(!recog[mode]){ alert('Voice requires Chrome.'); return; } try{ recog[mode].start(); listening[mode]=true; const b=document.getElementById(mode==='compare'?'mic-btn':'mic-btn2'); if(b) b.classList.add('mic-on'); setVS(mode,'Listening...'); }catch(e){} } }
+function startListening(mode){ if(!listening[mode]) toggleMic(mode); }
+function toggleHF(){ hfOn=!hfOn; const b=document.getElementById('hf-btn'); if(hfOn){ b.classList.add('hf-on'); setVS('compare','Hands-free ON'); startListening('compare'); } else { b.classList.remove('hf-on'); setVS('compare','Enter to send'); } }
+function setVS(mode,text){ const el=document.getElementById(mode==='compare'?'vstatus':'vstatus2'); if(el) el.textContent=text; }
+
+// ── SPEECH ────────────────────────────────────────────────────
+function speak(text,ai){ if(!window.speechSynthesis) return; const clean=stripMd(text); if(!clean) return; const utt=new SpeechSynthesisUtterance(clean); utt.rate=0.95; utt.pitch=ai==='gemini'?1.1:0.9; const voices=window.speechSynthesis.getVoices(); const eng=voices.filter(v=>v.lang.startsWith('en')); if(eng.length){ utt.voice=eng[ai==='gemini'?0:1]||eng[0]; } window.speechSynthesis.speak(utt); }
+function speakSeq(items){ if(!items.length||!window.speechSynthesis) return; window.speechSynthesis.cancel(); let i=0; function next(){ if(i>=items.length) return; const {text,ai}=items[i++]; const clean=stripMd(text); if(!clean){next();return;} const utt=new SpeechSynthesisUtterance(clean); utt.rate=0.95; utt.pitch=ai==='gemini'?1.1:0.9; const v=window.speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')); if(v.length) utt.voice=v[ai==='gemini'?0:1]||v[0]; utt.onend=next; window.speechSynthesis.speak(utt); } next(); }
+
+
+// ── WEB SEARCH ────────────────────────────────────────────────
+async function doSearch(){
+  const q = document.getElementById('search-input').value.trim();
+  if(!q) return;
+  const btn = document.getElementById('search-go-btn');
+  btn.disabled = true;
+  const body = document.getElementById('search-body');
+  const status = document.getElementById('search-status');
+  body.innerHTML = '<div class="search-status" style="padding:32px;text-align:center;"><div style="font-size:28px;margin-bottom:10px">&#128269;</div>Searching...</div>';
+  status.textContent = '';
+
+  try {
+    // Use DuckDuckGo Instant Answer API (free, no key needed)
+    const ddgUrl = 'https://api.duckduckgo.com/?q='+encodeURIComponent(q)+'&format=json&no_redirect=1&no_html=1&skip_disambig=1';
+    const proxyUrl = 'https://api.allorigins.win/get?url='+encodeURIComponent(ddgUrl);
+    const res = await fetch(proxyUrl);
+    const data = await res.json();
+    const ddg = JSON.parse(data.contents||'{}');
+
+    // Also get web results via DuckDuckGo HTML scrape
+    const htmlUrl = 'https://html.duckduckgo.com/html/?q='+encodeURIComponent(q);
+    const htmlProxy = 'https://api.allorigins.win/get?url='+encodeURIComponent(htmlUrl);
+    const htmlRes = await fetch(htmlProxy);
+    const htmlData = await htmlRes.json();
+    const webResults = parseDDGResults(htmlData.contents||'');
+
+    // Build results display
+    let html = '';
+
+    // AI Answer section
+    const aiOn = document.getElementById('search-ai-on').checked;
+    const speakOn = document.getElementById('search-speak-on').checked;
+
+    // DuckDuckGo instant answer
+    if(ddg.AbstractText){
+      html += '<div class="search-ai-answer"><div class="search-ai-label">&#128269; Instant Answer</div><div class="search-ai-text">'+esc(ddg.AbstractText)+'</div></div>';
+    }
+
+    // AI summary of results
+    if(aiOn && webResults.length > 0){
+      const ai = keys.gemini ? 'gemini' : 'grok';
+      if(keys[ai]){
+        html += '<div class="search-ai-answer" id="ai-summary-box"><div class="search-ai-label">&#9733; AI Summary ('+AIC[ai].name+')</div><div class="search-ai-text" id="ai-summary-text">Generating summary...</div></div>';
+        body.innerHTML = html + buildResultsHTML(webResults);
+        // Generate AI summary in background
+        const snippets = webResults.slice(0,6).map((r,i)=>(i+1)+'. '+r.title+': '+r.snippet).join('
+');
+        const prompt = 'Search query: "'+q+'"
+
+Top web results:
+'+snippets+'
+
+Write a helpful 3-5 sentence summary answering the query based on these results. Be direct and informative.';
+        callAI(ai,[{role:'user',content:prompt}],512,'You summarize web search results concisely and helpfully.').then(summary=>{
+          const el = document.getElementById('ai-summary-text');
+          if(el && summary){
+            el.innerHTML = renderMd(summary);
+            if(speakOn) speak(summary, ai);
+          }
+        });
+      }
+    } else {
+      body.innerHTML = html + buildResultsHTML(webResults);
+    }
+
+    if(webResults.length === 0 && !ddg.AbstractText){
+      body.innerHTML = '<div class="search-welcome"><div class="search-welcome-icon">&#128269;</div>No results found for "'+esc(q)+'". Try different keywords.</div>';
+    }
+
+    status.textContent = webResults.length + ' results for: ' + q;
+  } catch(e) {
+    body.innerHTML = '<div class="search-welcome"><div style="font-size:28px">&#9888;</div>Search error: '+esc(e.message)+'<br><br>Try again or check your connection.</div>';
+  }
+  btn.disabled = false;
+}
+
+function parseDDGResults(html){
+  const results = [];
+  try {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    // DuckDuckGo HTML results have class "result"
+    const items = tmp.querySelectorAll('.result');
+    items.forEach(item => {
+      const titleEl = item.querySelector('.result__title a') || item.querySelector('a.result__a');
+      const snippetEl = item.querySelector('.result__snippet');
+      const urlEl = item.querySelector('.result__url');
+      if(titleEl){
+        const title = titleEl.textContent.trim();
+        const snippet = snippetEl ? snippetEl.textContent.trim() : '';
+        const url = urlEl ? urlEl.textContent.trim() : (titleEl.href||'');
+        const href = titleEl.href || '';
+        if(title && title.length > 2){
+          results.push({title, snippet, url, href});
+        }
+      }
+    });
+  } catch(e) {}
+  return results.slice(0, 10);
+}
+
+function buildResultsHTML(results){
+  if(!results.length) return '';
+  let html = '<div class="search-divider">Web Results</div><div class="search-results">';
+  results.forEach(r => {
+    const safeHref = r.href ? r.href.replace(/"/g,'') : '#';
+    html += '<div class="search-result-item">';
+    html += '<div class="result-title"><a href="'+safeHref+'" target="_blank">'+esc(r.title)+'</a></div>';
+    if(r.url) html += '<div class="result-url">'+esc(r.url.substring(0,80))+'</div>';
+    if(r.snippet) html += '<div class="result-snippet">'+esc(r.snippet)+'</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+  return html;
+}
+
+// ── BOOT ──────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if(window.speechSynthesis) window.speechSynthesis.getVoices();
+  init();
+  ['key-gemini','key-grok'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('keydown',e=>{ if(e.key==='Enter') saveKeys(); }); });
+});
+</script>
+</body>
+</html>
